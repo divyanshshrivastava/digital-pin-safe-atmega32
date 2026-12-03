@@ -6,7 +6,7 @@ A non-volatile **4-digit Digital PIN Safe / Password-Based Door Lock** built on 
 
 ## Key Features
 
-- **EEPROM-Backed Persistence:** Stores the 4-digit PIN (default `8565` on first boot), remaining attempts (`MAX_TRIES = 3`), and access counters in internal EEPROM (`MAGIC = 0xA6` at `0x08`), surviving power loss.
+- **EEPROM-Backed Persistence:** Stores the 4-digit PIN (initialized to a factory-default PIN on first boot), remaining attempts (`MAX_TRIES = 3`), and access counters in internal EEPROM (`MAGIC = 0xA6` at `0x08`), surviving power loss.
 - **Startup Splash & Custom Icons:** Displays a `"DEVVAULT"` progress-bar animation and custom 5×8 CGRAM padlock icons (locked/unlocked) on the 16×2 LCD.
 - **Masked PIN Entry with Peek & Toggle:** Briefly flashes each typed digit before masking it as `*`. Press `C` to toggle visibility between `*` and digits, or `B` to clear the entry.
 - **Attempt Limit & Lockout Alarm:** Failed attempts display `ACCESS DENIED` / `ATTEMPTS LEFT: N` and activate the Red LED + buzzer (`PD6`) for ~1 s. Three wrong attempts trigger a 7-second `LOCKED OUT` countdown with a pulsing alarm (and resume lockout on reboot if power is cut mid-lockout).
@@ -55,7 +55,7 @@ See [`hardware/pin-connections.md`](hardware/pin-connections.md) for the complet
 
 ## Working Principle & System Functionality
 
-1. **Initialization (`RESET`):** Sets up the stack pointer, disables JTAG (`JTD`), configures `PORTA`/`PORTC`/`PORTD`, and runs `INIT_EEPROM`. If the setup marker (`0xA6` at `0x08`) is absent, the default PIN (`"8565"`), `3` attempts, and zeroed log counters are written to EEPROM.
+1. **Initialization (`RESET`):** Sets up the stack pointer, disables JTAG (`JTD`), configures `PORTA`/`PORTC`/`PORTD`, and runs `INIT_EEPROM`. If the setup marker (`0xA6` at `0x08`) is absent, the factory-default PIN on first boot, `3` attempts, and zeroed log counters are written to EEPROM.
 2. **Boot & Lockout Recovery:** Plays the `"DEVVAULT"` splash bar, then checks `ATT_ADDR` (`0x05`). If `0` attempts remain, the system enters `LOCKOUT` immediately before accepting new input.
 3. **PIN Entry & Verification (`MAIN`):** Prompts `DIGITAL LOCK` / `ENTER PASS:`. Typed characters are stored in SRAM (`BUF`), flashed briefly, and masked as `*`. Pressing `#` checks length (`4`) and compares against EEPROM addresses `0..3`.
 4. **Access Outcomes & Menus:**
@@ -87,14 +87,13 @@ Real-world breadboard test captures (from [`docs/digital_safe_pin_atmega32.pdf`]
 
 ## Proteus Simulation
 
-The Proteus simulation project and sample schematic are stored in [`simulation/proteus-project/`](simulation/proteus-project/):
+> [!WARNING]
+> **Earlier Prototype Design — Not the Final Hardware Circuit:** [`Digital_Safe.pdsprj`](simulation/proteus-project/Digital_Safe.pdsprj) and [`proteus_sample_simulation.png`](simulation/proteus-project/proteus_sample_simulation.png) show an **early draft schematic** (`LM016L` LCD on `PORTA`, 4×3 keypad on `PORTB`, buzzer on `PD0`, LED on `PD1`). They do **not** match the final firmware in [`src/main.asm`](src/main.asm) or the breadboard photos above, which use the updated pinout in [`hardware/pin-connections.md`](hardware/pin-connections.md) (`PORTA` 4×4 keypad, `PORTC`/`PORTD` LCD, `PD1` Green LED, `PD6` Red LED + Buzzer) so `PORTB` remains free for USBasp ISP programming.
 
 - **Proteus Project:** [`simulation/proteus-project/Digital_Safe.pdsprj`](simulation/proteus-project/Digital_Safe.pdsprj)
 - **Simulation Schematic:** [`simulation/proteus-project/proteus_sample_simulation.png`](simulation/proteus-project/proteus_sample_simulation.png)
 
-![Proteus Sample Simulation](simulation/proteus-project/proteus_sample_simulation.png)
-
-> **Note:** `proteus_sample_simulation.png` shows the initial sample schematic (`LM016L` LCD on `PORTA`, 4×3 keypad on `PORTB`, buzzer on `PD0`, LED on `PD1`). The final breadboard firmware in [`src/main.asm`](src/main.asm) uses the updated pinout documented in [`hardware/pin-connections.md`](hardware/pin-connections.md) (`PORTA` keypad, `PORTC`/`PORTD` LCD, `PD1` Green LED, `PD6` Red LED + Buzzer) so `PORTB` remains free for USBasp ISP flashing.
+![Proteus Sample Simulation (Early Prototype)](simulation/proteus-project/proteus_sample_simulation.png)
 
 ---
 
@@ -123,9 +122,9 @@ digital-pin-safe-atmega32/
 
 ## Build & Programming Instructions (USBasp)
 
-1. **Set Clock Frequency (`F_CPU`):**
-   - [`src/main.asm`](src/main.asm) currently defines `.equ F_CPU = 1000000` (1 MHz internal RC clock).
-   - If programming fuse bits for the external **8 MHz** crystal, change `.equ F_CPU = 8000000` before assembling.
+1. **Synchronize Clock Timing Constant (`F_CPU`) with Hardware Oscillator:**
+   - `F_CPU` is a firmware timing constant used to compute delay and timeout loops; it does **not** configure the ATmega32's physical clock source (which is set via fuse bits).
+   - [`src/main.asm`](src/main.asm) currently sets `.equ F_CPU = 1000000` (timing calculations assume **1 MHz**), whereas the documented hardware uses an **8 MHz** external crystal. Update `.equ F_CPU = 8000000` before assembling so firmware delays match the 8 MHz hardware clock.
 2. **Assemble to `.hex`:**
    - Open [`src/main.asm`](src/main.asm) in Microchip Studio / Atmel Studio (device: **ATmega32**) or assemble with `avrasm2` to produce the `.hex` output.
 3. **Install USBasp Driver:**

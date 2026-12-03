@@ -1,0 +1,25 @@
+# AVR Assembly / Build artifacts
+*.o
+*.obj
+*.elf
+*.lst
+*.lss
+*.map
+*.srec
+*.cof
+*.hex
+*.eep
+Debug/
+Release/
+
+# Proteus temporary & backup files
+*.pdsbak
+*.DBK
+Backup Of *
+Last Loaded *
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/

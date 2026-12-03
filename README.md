@@ -70,7 +70,7 @@ See [`hardware/pin-connections.md`](hardware/pin-connections.md) for the complet
 - **IDE / Assembler:** Atmel Studio / Microchip Studio (`avrasm2`)
 - **Simulation:** Proteus Design Suite
 - **USBasp Driver:** Zadig (`libusb-win32`)
-- **Flash & Fuse Programmer:** ProgISP
+- **Flash & Fuse Programmer:** ProgISP, AVRDUDESS
 - **Documentation:** [`docs/digital_safe_pin_atmega32.pdf`](docs/digital_safe_pin_atmega32.pdf)
 
 ---
